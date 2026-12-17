@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AR Furniture Placer</title>
+    <style>
+      html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; background: #f4f1ec; }
+      #intro { max-width: 520px; margin: 0 auto; padding: 48px 24px; text-align: center; color: #333; }
+      #intro h1 { margin-bottom: 8px; }
+      #unsupported { background: #fff3cd; border-radius: 10px; padding: 12px 16px; margin-top: 16px; }
+
+      /* Overlay shown on top of the camera during AR */
+      #ui { position: fixed; inset: 0; pointer-events: none; font-size: 15px; }
+      #ui[hidden] { display: none; }
+      #hint {
+        position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.6); color: #fff; padding: 8px 14px; border-radius: 20px;
+      }
+      #tools { position: absolute; top: 60px; right: 12px; display: flex; flex-direction: column; gap: 8px; }
+      #catalog {
+        position: absolute; bottom: 24px; left: 0; right: 0; display: flex; gap: 8px;
+        overflow-x: auto; padding: 0 12px;
+      }
+      #ui button {
+        pointer-events: auto; border: none; border-radius: 12px; padding: 10px 14px;
+        background: rgba(255, 255, 255, 0.92); font-size: 15px; white-space: nowrap;
+      }
+      #catalog button.active { background: #1976d2; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <div id="intro">
+      <h1>AR Furniture Placer</h1>
+      <p>Place life-size furniture in your room using your phone's camera.</p>
+      <p>Open this page in <b>Chrome on an ARCore-supported Android phone</b>, then press <b>START AR</b>.</p>
+      <p id="unsupported" hidden>
+        AR isn't supported in this browser. Try Chrome on an Android phone.
+        (iPhone Safari doesn't support WebXR AR yet.)
+      </p>
+    </div>
+
+    <div id="ui" hidden>
+      <div id="hint">Move your phone slowly to find the floor…</div>
+      <div id="tools">
+        <button id="rotate-left">⟲ Rotate</button>
+        <button id="rotate-right">⟳ Rotate</button>
+        <button id="undo">↶ Undo</button>
+        <button id="clear">✕ Clear</button>
+      </div>
+      <div id="catalog"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
