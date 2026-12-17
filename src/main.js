@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
 import { CATALOG } from './furniture.js';
+import { isBenchmark, runBenchmark } from './benchmark.js';
 
 // ---------- Renderer, scene, camera ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -156,3 +157,9 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
+
+// ---------- Benchmark mode (add ?benchmark to the URL) ----------
+if (isBenchmark()) {
+  arButton.remove();
+  runBenchmark({ renderer, scene, camera, shadowFloor, sun });
+}
