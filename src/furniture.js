@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ---------------------------------------------------------------
 // Simple furniture built from basic shapes, at REAL size in meters.
@@ -82,10 +83,53 @@ function plant() {
   return g;
 }
 
+// ---------------------------------------------------------------
+// Performance: each item is built from 5–9 small meshes, and every mesh
+// costs a separate draw call (twice, with shadows). merge() bakes each
+// part's colour into the geometry and joins all plain parts into ONE mesh,
+// so most items cost 1 draw call instead of 5–9.
+// Set FURNITURE_SETTINGS.merge = false to compare (benchmark: &merge=0).
+// ---------------------------------------------------------------
+export const FURNITURE_SETTINGS = { merge: true };
+
+const mergedMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
+
+function merge(group) {
+  group.updateMatrixWorld(true);
+  const plain = [];
+  const keep = [];
+  group.traverse((m) => {
+    if (!m.isMesh) return;
+    // Parts with special materials (glowing, double-sided) stay separate
+    const special = m.material.emissive.getHex() !== 0 || m.material.side !== THREE.FrontSide;
+    (special ? keep : plain).push(m);
+  });
+
+  const geometries = plain.map((m) => {
+    const g = m.geometry.clone().applyMatrix4(m.matrixWorld);
+    const c = m.material.color;
+    const colors = new Float32Array(g.attributes.position.count * 3);
+    for (let i = 0; i < colors.length; i += 3) colors.set([c.r, c.g, c.b], i);
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return g;
+  });
+
+  const result = new THREE.Group();
+  result.add(new THREE.Mesh(mergeGeometries(geometries), mergedMaterial));
+  for (const m of keep) {
+    const copy = m.clone();
+    copy.matrix.copy(m.matrixWorld).decompose(copy.position, copy.quaternion, copy.scale);
+    result.add(copy);
+  }
+  return result;
+}
+
+const build = (fn) => () => (FURNITURE_SETTINGS.merge ? merge(fn()) : fn());
+
 export const CATALOG = [
-  { id: 'chair', name: 'Chair', emoji: '🪑', create: chair },
-  { id: 'table', name: 'Table', emoji: '🍽️', create: table },
-  { id: 'sofa', name: 'Sofa', emoji: '🛋️', create: sofa },
-  { id: 'lamp', name: 'Lamp', emoji: '💡', create: lamp },
-  { id: 'plant', name: 'Plant', emoji: '🪴', create: plant },
+  { id: 'chair', name: 'Chair', emoji: '🪑', create: build(chair) },
+  { id: 'table', name: 'Table', emoji: '🍽️', create: build(table) },
+  { id: 'sofa', name: 'Sofa', emoji: '🛋️', create: build(sofa) },
+  { id: 'lamp', name: 'Lamp', emoji: '💡', create: build(lamp) },
+  { id: 'plant', name: 'Plant', emoji: '🪴', create: build(plant) },
 ];

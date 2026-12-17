@@ -54,26 +54,27 @@ Options: `&seconds=6` changes the time per stage, and `&stages=5,25,100,200` cha
 
 **Build size:** 544 kB JS (136 kB gzipped). No model or image downloads.
 
-**Results: cloud VM, software rendering (no GPU, worst case)**, 1280×720, average of 3 runs. First frame drawn 196–695 ms after page start.
+**Optimization: merging meshes.** Each furniture item is built from 5–9 small meshes, and each mesh used to be a separate draw call, drawn twice (once for the shadow map, once for the screen). `merge()` in `furniture.js` now bakes each part's color into the geometry and joins the plain parts into **one mesh per item**. Add `&merge=0` to the URL to run the old, unoptimized version for comparison.
 
-| Items placed | Frame cost median | Frame cost p95 | Max FPS (est.) | Draw calls | Triangles |
-|---|---|---|---|---|---|
-| 5 | 46.4 ms | 58.2 ms | 21 | 57 | 3,434 |
-| 25 | 62.2 ms | 75.5 ms | 16 | 281 | 17,162 |
-| 100 | 92.9 ms | 100.7 ms | 11 | 1,121 | 68,642 |
+**Results: cloud VM, software rendering (no GPU, worst case)**, 1280×720, average of 3 runs per version.
 
-**Results: real phone**
-
-| Device | GPU | 5 items | 25 items | 100 items |
+| Items placed | Draw calls before → after | Frame cost median before → after | Frame cost p95 before → after | Max FPS (est.) before → after |
 |---|---|---|---|---|
-| _your Android phone_ | | | | |
+| 5 | 57 → **13** (−77%) | 44.5 → 45.3 ms | 53.1 → 57.3 ms | 23 → 22 |
+| 25 | 281 → **61** (−78%) | 61.2 → 56.7 ms (−7%) | 72.2 → 73.5 ms | 16 → 18 |
+| 100 | 1,121 → **241** (−79%) | 93.6 → **79.0 ms (−16%)** | 113.0 → **96.1 ms (−15%)** | 11 → 13 |
+
+The triangle count is unchanged (3,434 / 17,162 / 68,642). On this machine there's no GPU, so drawing pixels dominates and the frame-time gain only shows up at high item counts. Draw calls are a CPU and driver cost, so on a real phone GPU the gain should be larger. The phone rows below will confirm it.
+
+**Results: real devices**
+
+| Device | GPU | Version | 5 items | 25 items | 100 items |
+|---|---|---|---|---|---|
+| _your Android phone_ | | before / after | | | |
 
 ![Benchmark with 100 items](docs/benchmark.png)
 
-**What the numbers show:** draw calls grow by about **11 per item**, because each piece of furniture is 5–9 separate meshes and each mesh is drawn twice (once for the shadow map, once for the screen). Draw calls, not triangles, are what will slow a phone down first. Optimization ideas for later:
-
-- Merge each item's meshes into one (`BufferGeometryUtils.mergeGeometries`)
-- Use `InstancedMesh` when the same item is placed many times
+**Next optimization:** use `InstancedMesh` when the same item is placed many times. That would turn 100 items into about 5–10 draw calls.
 
 ## Project structure
 
@@ -81,7 +82,7 @@ Options: `&seconds=6` changes the time per stage, and `&stages=5,25,100,200` cha
 src/
   main.js       – AR session, hit-test reticle, tap-to-place, UI buttons
   furniture.js  – furniture catalog (built from boxes/cylinders, in meters)
-  benchmark.js  – ?benchmark mode: stress test with 5 / 25 / 100 items
+  benchmark.js  – ?benchmark mode: stress test with 5 / 25 / 100 items (&merge=0 = unoptimized)
 ```
 
 ## Roadmap
@@ -94,7 +95,8 @@ src/
 - [ ] Phase 4 – Light estimation, anchors
 - [ ] Phase 5 – iPhone fallback with `<model-viewer>` + Quick Look
 - [x] Benchmark mode (`?benchmark`)
-- [ ] Performance – merge meshes / instancing to cut draw calls
+- [x] Performance – merge meshes per item (−79% draw calls)
+- [ ] Performance – instancing
 - [ ] Stretch – Screenshot button, save room layout
 
 ## What I learned

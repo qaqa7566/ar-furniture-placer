@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CATALOG } from './furniture.js';
+import { CATALOG, FURNITURE_SETTINGS } from './furniture.js';
 
 // ---------------------------------------------------------------
 // Benchmark mode: open the page with ?benchmark at the end of the URL,
@@ -14,7 +14,7 @@ import { CATALOG } from './furniture.js';
 //   • max FPS (estimate)        – 1000 ÷ median frame cost
 //   • draw calls and triangles  – scene complexity
 // Results appear on screen, in the console and in window.__benchmark.
-// Options: &seconds=6 (per stage), &stages=5,25,100,200
+// Options: &seconds=6 (per stage), &stages=5,25,100,200, &merge=0 (unoptimized)
 // ---------------------------------------------------------------
 
 export function isBenchmark() {
@@ -26,6 +26,7 @@ export function runBenchmark({ renderer, scene, camera, shadowFloor, sun }) {
   const STAGE_SECONDS = Number(params.get('seconds')) || 4;
   const STAGES = (params.get('stages') || '5,25,100').split(',').map(Number);
   const WARMUP_MS = 700;
+  FURNITURE_SETTINGS.merge = params.get('merge') !== '0';
 
   document.getElementById('intro').hidden = true;
   scene.background = new THREE.Color(0x8a8f96);
@@ -100,6 +101,7 @@ export function runBenchmark({ renderer, scene, camera, shadowFloor, sun }) {
     const r = {
       gpu: glInfo ? gl.getParameter(glInfo.UNMASKED_RENDERER_WEBGL) : 'unknown',
       resolution: `${renderer.domElement.width}x${renderer.domElement.height}`,
+      mergedMeshes: FURNITURE_SETTINGS.merge,
       firstFrameMs: Math.round(firstFrameMs),
       stages: results,
     };
@@ -117,6 +119,7 @@ export function runBenchmark({ renderer, scene, camera, shadowFloor, sun }) {
       'AR Furniture Placer — benchmark (no camera feed)',
       `GPU         ${r.gpu}`,
       `Resolution  ${r.resolution}`,
+      `Meshes      ${r.mergedMeshes ? 'merged (optimized)' : 'separate (unoptimized, &merge=0)'}`,
       `First frame ${r.firstFrameMs} ms after page start`,
       '',
       'items  median ms   p95 ms  max FPS  draws  triangles',
