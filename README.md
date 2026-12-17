@@ -64,9 +64,19 @@ Options: `&seconds=6` changes the time per stage, and `&stages=5,25,100,200` cha
 | 25 | 281 → **61** (−78%) | 61.2 → 56.7 ms (−7%) | 72.2 → 73.5 ms | 16 → 18 |
 | 100 | 1,121 → **241** (−79%) | 93.6 → **79.0 ms (−16%)** | 113.0 → **96.1 ms (−15%)** | 11 → 13 |
 
-The triangle count is unchanged (3,434 / 17,162 / 68,642). On this machine there's no GPU, so drawing pixels dominates and the frame-time gain only shows up at high item counts. Draw calls are a CPU and driver cost, so on a real phone GPU the gain should be larger. The phone rows below will confirm it.
+The triangle count is unchanged (3,434 / 17,162 / 68,642). On this machine there's no GPU, so drawing pixels dominates and the frame-time gain only shows up at high item counts. Draw calls are a CPU and driver cost, so the gain is bigger on real GPUs (see below).
 
-**Results: real devices**
+**Results: MacBook Pro, Apple M5 Pro GPU (Metal)**, 2048×1536, average of 2 runs per version.
+
+| Items placed | Draw calls before → after | Frame cost median before → after | Frame cost p95 before → after | Max FPS (est.) before → after |
+|---|---|---|---|---|
+| 5 | 57 → 13 | 3.7 → 3.3 ms (−11%) | 4.3 → 4.0 ms | 275 → 308 |
+| 25 | 281 → 61 | 5.1 → **3.7 ms (−27%)** | 5.7 → 4.2 ms | 198 → 270 |
+| 100 | 1,121 → 241 | 8.6 → **5.1 ms (−41%)** | 9.5 → 5.5 ms | 117 → 198 |
+
+With a real GPU, draw calls are the bottleneck, so cutting them by 79% makes a 100-item room render **41% faster**. That's much more than the 16% on the software renderer.
+
+**Results: phone** (the real AR target)
 
 | Device | GPU | Version | 5 items | 25 items | 100 items |
 |---|---|---|---|---|---|
